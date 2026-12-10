@@ -222,21 +222,31 @@ export function Drive() {
 
   const patchUp = (id: string, p: Partial<Up>) => setUploads((u) => u.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
-  const uploadOne = (file: File, dest: string, id: string) =>
-    new Promise<void>((resolve) => {
-      const form = new FormData();
-      form.set("prefix", dest);
-      form.append("file", file);
-      const x = new XMLHttpRequest();
-      x.open("POST", "/api/files");
-      x.upload.onprogress = (e) => e.lengthComputable && patchUp(id, { pct: Math.round((e.loaded / e.total) * 100) });
-      x.onloadend = () => {
-        if (x.status === 200) patchUp(id, { pct: 100, status: "done" });
-        else patchUp(id, { status: "error", error: (() => { try { return JSON.parse(x.responseText).error; } catch { return "Upload failed"; } })() });
-        resolve();
-      };
-      x.send(form);
-    });
+  // Bytes go straight from the browser to B2 (presigned PUT); the server only signs and records the file.
+  const uploadOne = async (file: File, dest: string, id: string) => {
+    const step = async (b: object) => {
+      const r = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prefix: dest, name: file.name, ...b }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Upload failed");
+      return j;
+    };
+    try {
+      const { url, storage, type } = await step({ step: "sign", type: file.type });
+      await new Promise<void>((resolve, reject) => {
+        const x = new XMLHttpRequest();
+        x.open("PUT", url);
+        x.setRequestHeader("content-type", type);
+        x.upload.onprogress = (e) => e.lengthComputable && patchUp(id, { pct: Math.round((e.loaded / e.total) * 100) });
+        x.onload = () => (x.status < 300 ? resolve() : reject(new Error("Upload failed")));
+        x.onerror = () => reject(new Error("Upload failed"));
+        x.send(file);
+      });
+      await step({ step: "done", storage });
+      patchUp(id, { pct: 100, status: "done" });
+    } catch (e) {
+      patchUp(id, { status: "error", error: e instanceof Error ? e.message : "Upload failed" });
+    }
+  };
 
   // Up to 3 files in flight; each gets its own progress row.
   const parentOf = (k: string) => k.slice(0, k.lastIndexOf("/", k.length - 2) + 1);

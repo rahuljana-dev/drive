@@ -67,6 +67,12 @@ export async function putFile(o: string, parent: string | null, name: string, bo
   await init();
   const storage = `users/${o}/${randomUUID()}`;
   await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: storage, Body: body, ContentType: type || "application/octet-stream" }));
+  await register(o, parent, name, storage, body.length);
+}
+
+// Records bytes already in B2 as a file (overwriting a same-named one); deletes the bytes if that fails.
+export async function register(o: string, parent: string | null, name: string, storage: string, size: number) {
+  await init();
   try {
     // Two uploads of the same name can race on the unique index; the loser retries as an overwrite.
     for (let attempt = 0; ; attempt++) {
@@ -74,10 +80,10 @@ export async function putFile(o: string, parent: string | null, name: string, bo
         const old = await rows(sql`select * from nodes where owner_id = ${o} and parent_id is not distinct from ${parent}::uuid and name = ${name} and trashed_at is null`);
         if (old[0]) {
           if (old[0].is_folder) throw new Error(`A folder named "${name}" already exists`);
-          await sql`update nodes set storage_key = ${storage}, size = ${body.length}, modified_at = now() where id = ${old[0].id}`;
+          await sql`update nodes set storage_key = ${storage}, size = ${size}, modified_at = now() where id = ${old[0].id}`;
           if (old[0].storage_key) await removeKeys([old[0].storage_key]); // replaced file's bytes
         } else {
-          await sql`insert into nodes (owner_id, parent_id, name, is_folder, size, storage_key) values (${o}, ${parent}, ${name}, false, ${body.length}, ${storage})`;
+          await sql`insert into nodes (owner_id, parent_id, name, is_folder, size, storage_key) values (${o}, ${parent}, ${name}, false, ${size}, ${storage})`;
         }
         break;
       } catch (e) {
