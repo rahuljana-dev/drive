@@ -22,12 +22,10 @@ You need three things, all free to start:
 ### 1. Download the code
 
 ```bash
-git clone https://github.com/YOUR-NAME/drive.git
+git clone https://github.com/rahuljana-dev/drive.git
 cd drive
 npm install
 ```
-
-(Replace the address with the one on this GitHub page: green **Code** button.)
 
 ### 2. Make a B2 bucket
 
@@ -95,7 +93,7 @@ settings and redeploy.
 
 ## Put it on the internet (Vercel)
 
-1. Push your copy of the code to your own GitHub repo.
+1. Put the code in your own GitHub repo (use **Fork** on [github.com/rahuljana-dev/drive](https://github.com/rahuljana-dev/drive), or push your clone to a new repo).
 2. On [vercel.com](https://vercel.com), click **Add New → Project** and pick the repo.
 3. Under **Environment Variables**, add the same seven names and values from `.env.local`.
 4. Click **Deploy**.
