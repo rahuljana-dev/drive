@@ -25,6 +25,7 @@ import { PreviewDialog } from "@/components/preview-dialog";
 import { kind } from "@/lib/file-types";
 import Link from "next/link";
 import { signOut } from "@/app/sign-in/actions";
+import { Avatar, ProfileForm, type Profile } from "@/components/profile-form";
 
 type View = "drive" | "recent" | "starred" | "trash";
 type Item = { key: string; folder: boolean; size: number; modified?: string; count?: number };
@@ -117,6 +118,9 @@ export function Drive() {
   const prefix = view === "drive" && seg[0] === "folder" && seg.length > 1 ? seg.slice(1).join("/") + "/" : "";
   const go = (v: View, p = "") =>
     router.push(v !== "drive" ? `/${v}` : p ? `/folder/${p.split("/").filter(Boolean).map(encodeURIComponent).join("/")}` : "/");
+  const [profile, setProfile] = useState<Profile>({ name: "Admin", photo: null });
+  const loadProfile = async () => { const r = await fetch("/api/profile"); if (r.ok) setProfile(await r.json()); };
+  useEffect(() => { loadProfile(); }, []);
   const [query, setQuery] = useState("");
   const [navOpen, setNavOpen] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
@@ -554,7 +558,7 @@ export function Drive() {
         <hr className="border-t border-foreground/15" />
         <nav className="flex flex-col gap-0.5">
           {NAV.map(({ v, label, icon: I }) => {
-            const active = view === v && !q;
+            const active = view === v && !q && seg[0] !== "profile";
             return (
               <button key={v} aria-current={active ? "page" : undefined} {...(v === "drive" ? dropProps("") : {})}
                 onClick={() => { setQuery(""); setNavOpen(false); go(v); }}
@@ -568,10 +572,10 @@ export function Drive() {
         </nav>
         <div className="mt-auto flex flex-col gap-5 pb-3">
       <div className="-mb-2 flex items-center gap-1 px-3">
-      <div className="flex min-w-0 flex-1 items-center gap-3 py-1.5">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-medium text-primary">A</span>
-        <span className="truncate text-sm">Admin</span>
-      </div>
+      <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3 py-1.5 hover:opacity-80">
+        <Avatar profile={profile} className="size-6 text-[11px]" />
+        <span className="truncate text-sm">{profile.name}</span>
+      </Link>
       <form action={signOut}>
         <button type="submit" aria-label="Sign out" title="Sign out"
           className="-mr-2 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
@@ -631,6 +635,7 @@ export function Drive() {
         </div>
       </aside>
 
+      {seg[0] === "profile" ? <ProfileForm key={profile.name + profile.photo} profile={profile} reload={loadProfile} /> : (
       <ContextMenu.Root>
       <ContextMenu.Trigger render={<main
         onMouseDown={startBand}
@@ -819,6 +824,7 @@ export function Drive() {
         </DropdownMenuContent>
       )}
       </ContextMenu.Root>
+      )}
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-50 bg-background/85 p-4 animate-in fade-in duration-150 ease-drive">

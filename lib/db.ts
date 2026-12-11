@@ -27,4 +27,5 @@ export const init = () =>
     await sql`drop index if exists nodes_live_name`;
     await sql`create unique index if not exists nodes_live_name_owner on nodes
       (owner_id, coalesce(parent_id, '00000000-0000-0000-0000-000000000000'::uuid), name) where trashed_at is null`;
+    await sql`create table if not exists profile (id int primary key default 1, name text not null default 'Admin', photo_key text)`;
   })().catch((e) => { ready = undefined; throw e; }));
