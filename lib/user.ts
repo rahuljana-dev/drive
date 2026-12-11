@@ -1,8 +1,9 @@
-import { auth } from "@/lib/auth/server";
+import { cookies } from "next/headers";
+import { COOKIE, tokenOk } from "@/lib/session";
 
-// The signed-in user's id; every file and folder belongs to exactly one owner. null = not signed in.
+// Single-user app: every file belongs to "admin". null = not signed in.
+export const ADMIN = "admin";
 export async function owner() {
-  const { data } = await auth.getSession();
-  return data?.user?.id ?? null;
+  return tokenOk((await cookies()).get(COOKIE)?.value) ? ADMIN : null;
 }
 export const unauthorized = () => Response.json({ error: "Unauthorized" }, { status: 401 });

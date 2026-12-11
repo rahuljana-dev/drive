@@ -24,8 +24,7 @@ import { MoveDialog } from "@/components/move-dialog";
 import { PreviewDialog } from "@/components/preview-dialog";
 import { kind } from "@/lib/file-types";
 import Link from "next/link";
-import { ProfileForm } from "@/components/profile-form";
-import { authClient } from "@/lib/auth/client";
+import { signOut } from "@/app/sign-in/actions";
 
 type View = "drive" | "recent" | "starred" | "trash";
 type Item = { key: string; folder: boolean; size: number; modified?: string; count?: number };
@@ -126,7 +125,6 @@ export function Drive() {
     try { localStorage.setItem("drive-storage", o ? "0" : "1"); } catch {}
     return !o;
   });
-  const user = authClient.useSession().data?.user;
   const [hoverSeg, setHoverSeg] = useState<number | null>(null);
   const storageShown = storageOpen;
   const [q, setQ] = useState(""); // debounced query
@@ -556,7 +554,7 @@ export function Drive() {
         <hr className="border-t border-foreground/15" />
         <nav className="flex flex-col gap-0.5">
           {NAV.map(({ v, label, icon: I }) => {
-            const active = view === v && !q && seg[0] !== "profile";
+            const active = view === v && !q;
             return (
               <button key={v} aria-current={active ? "page" : undefined} {...(v === "drive" ? dropProps("") : {})}
                 onClick={() => { setQuery(""); setNavOpen(false); go(v); }}
@@ -570,20 +568,16 @@ export function Drive() {
         </nav>
         <div className="mt-auto flex flex-col gap-5 pb-3">
       <div className="-mb-2 flex items-center gap-1 px-3">
-      <Link href="/profile" className="flex min-w-0 flex-1 items-center gap-3 py-1.5 hover:opacity-80">
-        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-medium text-primary">
-          {(user?.name || user?.email || "?").slice(0, 1).toUpperCase()}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm leading-4">{user?.name ?? "\u00a0"}</span>
-          <span className="block truncate text-xs text-muted-foreground">{user?.email ?? "\u00a0"}</span>
-        </span>
-      </Link>
-        <button type="button" aria-label="Sign out" title="Sign out"
-          onClick={async () => { await authClient.signOut(); location.href = "/sign-in"; }}
+      <div className="flex min-w-0 flex-1 items-center gap-3 py-1.5">
+        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary/15 text-[11px] font-medium text-primary">A</span>
+        <span className="truncate text-sm">Admin</span>
+      </div>
+      <form action={signOut}>
+        <button type="submit" aria-label="Sign out" title="Sign out"
           className="-mr-2 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-foreground/5 hover:text-foreground">
           <LogOut className="size-4" strokeWidth={1.5} />
         </button>
+      </form>
       </div>
       <hr className="border-t border-foreground/15" />
         <div className="flex flex-col gap-3 px-3">
@@ -637,7 +631,6 @@ export function Drive() {
         </div>
       </aside>
 
-      {seg[0] === "profile" ? <ProfileForm /> : (
       <ContextMenu.Root>
       <ContextMenu.Trigger render={<main
         onMouseDown={startBand}
@@ -826,7 +819,6 @@ export function Drive() {
         </DropdownMenuContent>
       )}
       </ContextMenu.Root>
-      )}
 
       {dragging && (
         <div className="pointer-events-none fixed inset-0 z-50 bg-background/85 p-4 animate-in fade-in duration-150 ease-drive">

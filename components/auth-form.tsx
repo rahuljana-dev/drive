@@ -1,11 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { CircleAlert, Eye, EyeOff, FileText, Film, Folder, Image as ImageIcon, Check, Loader2, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signIn, signUp } from "@/app/sign-in/actions";
+import { signIn } from "@/app/sign-in/actions";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -58,9 +57,8 @@ function Preview() {
   );
 }
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
-  const up = mode === "sign-up";
-  const [state, action, pending] = useActionState(up ? signUp : signIn, null);
+export function AuthForm() {
+  const [state, action, pending] = useActionState(signIn, null);
   const [show, setShow] = useState(false);
   return (
     <main className="grid min-h-screen lg:grid-cols-2">
@@ -71,8 +69,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       </div>
       <form action={action} className="flex w-full max-w-sm flex-col gap-5">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl leading-8 font-medium tracking-[-0.01em]">{up ? "Create your Drive" : "Sign in to Drive"}</h1>
-          <p className="text-sm text-muted-foreground">{up ? "A name, an email and a password." : "Open your files."}</p>
+          <h1 className="text-2xl leading-8 font-medium tracking-[-0.01em]">Sign in to Drive</h1>
+          <p className="text-sm text-muted-foreground">Enter the admin password.</p>
         </div>
         {state?.error && (
           <div role="alert" className="flex items-start gap-2 text-sm text-destructive">
@@ -80,14 +78,10 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             {state.error}
           </div>
         )}
-        {up && <Field label="Name"><Input className="h-10" name="name" placeholder="Your name" autoComplete="name" autoFocus required /></Field>}
-        <Field label="Email">
-          <Input className="h-10" name="email" type="email" placeholder="you@example.com" autoComplete="email" defaultValue={state?.email} autoFocus={!up} required />
-        </Field>
         <Field label="Password">
           <div className="relative">
-            <Input className="h-10 pr-10" name="password" type={show ? "text" : "password"} placeholder={up ? "At least 8 characters" : "Your password"}
-              minLength={8} autoComplete={up ? "new-password" : "current-password"} required />
+            <Input className="h-10 pr-10" name="password" type={show ? "text" : "password"} placeholder="Your password"
+              autoComplete="current-password" autoFocus required />
             <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((s) => !s)}
               className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground">
               {show ? <EyeOff className="size-4" strokeWidth={1.5} /> : <Eye className="size-4" strokeWidth={1.5} />}
@@ -96,13 +90,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         </Field>
         <Button type="submit" className="h-10" disabled={pending}>
           {pending && <Loader2 className="animate-spin" />}
-          {pending ? (up ? "Creating account…" : "Signing in…") : up ? "Create account" : "Sign in"}
+          {pending ? "Signing in…" : "Sign in"}
         </Button>
       </form>
-      <p className="w-full max-w-sm text-sm text-muted-foreground">
-        {up ? "Already have an account? " : "New here? "}
-        <Link href={up ? "/sign-in" : "/sign-up"} className="font-medium text-foreground underline-offset-4 hover:underline">{up ? "Sign in" : "Create an account"}</Link>
-      </p>
       </div>
       <aside className="hidden flex-col justify-between gap-10 overflow-hidden border-l bg-sidebar p-12 pb-0 lg:flex">
         <div className="flex items-center gap-2">

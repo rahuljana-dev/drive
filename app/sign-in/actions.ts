@@ -1,20 +1,20 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth/server";
+import { COOKIE, MAX_AGE, newToken, passwordOk } from "@/lib/session";
 
-type State = { error: string; email: string } | null;
-
-export async function signIn(_: State, f: FormData): Promise<State> {
-  const { error } = await auth.signIn.email({ email: String(f.get("email")), password: String(f.get("password")) });
-  if (error) return { error: error.message || "Wrong email or password", email: String(f.get("email")) };
+export async function signIn(_: { error: string } | null, f: FormData) {
+  if (!process.env.ADMIN_PASSWORD) return { error: "ADMIN_PASSWORD is not set on the server" };
+  if (!passwordOk(String(f.get("password")))) {
+    await new Promise((r) => setTimeout(r, 1000)); // shortcut: a fixed delay slows guessing, no real rate limit
+    return { error: "Wrong password" };
+  }
+  (await cookies()).set(COOKIE, newToken(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/", maxAge: MAX_AGE });
   redirect("/");
 }
 
-export async function signUp(_: State, f: FormData): Promise<State> {
-  const { error } = await auth.signUp.email({
-    name: String(f.get("name")), email: String(f.get("email")), password: String(f.get("password")),
-  });
-  if (error) return { error: error.message || "Could not create the account", email: String(f.get("email")) };
-  redirect("/");
+export async function signOut() {
+  (await cookies()).delete(COOKIE);
+  redirect("/sign-in");
 }
