@@ -65,7 +65,7 @@ export async function tree(o: string) {
 
 export async function putFile(o: string, parent: string | null, name: string, body: Buffer, type: string) {
   await init();
-  const storage = `users/${o}/${randomUUID()}`;
+  const storage = randomUUID();
   await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: storage, Body: body, ContentType: type || "application/octet-stream" }));
   await register(o, parent, name, storage, body.length);
 }

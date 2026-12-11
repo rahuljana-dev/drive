@@ -21,14 +21,14 @@ export async function POST(req: Request) {
     if (parent === undefined) return bad("Folder not found");
 
     if (b.step === "sign") {
-      const storage = `users/${o}/${randomUUID()}`;
+      const storage = randomUUID(); // objects sit at the bucket root, named by id
       const type = String(b.type || "application/octet-stream");
       const url = await getSignedUrl(s3, new PutObjectCommand({ Bucket: BUCKET, Key: storage, ContentType: type }), { expiresIn: 3600 });
       return Response.json({ url, storage, type });
     }
 
     const storage = String(b.storage ?? "");
-    if (!storage.startsWith(`users/${o}/`)) return bad("Invalid upload");
+    if (!/^[0-9a-f-]{36}$/.test(storage)) return bad("Invalid upload");
     // Trust B2's size, not the client's.
     const head = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: storage })).catch(() => null);
     if (!head) return bad("Upload not found");
